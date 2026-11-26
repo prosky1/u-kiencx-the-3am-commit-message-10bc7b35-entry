@@ -1,37 +1,34 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
-const COMMIT_MESSAGE =
-  "fix: revert my fix, apologize to the tests, and never speak of this branch again";
+const COMMIT_LINE =
+  "fix: hallucinated a library at 2am, wrote it by 3am, it passes; do not ask how, the hallucination is not reproducible";
 
-const OUTPUT_DIR = "/output";
-const OUTPUT_PATH = "/output/entry.txt";
-const MIN_CHARS = 1;
-const MAX_CHARS = 139;
+function ensureOutputFolderExists(folderPath: string): void {
+  mkdirSync(folderPath, { recursive: true });
+}
 
-function validateEntry(text: string): void {
-  const charCount = [...text].length;
-  if (charCount < MIN_CHARS || charCount > MAX_CHARS) {
-    throw new Error(
-      `entry must be ${MIN_CHARS}-${MAX_CHARS} characters, got ${charCount}`,
-    );
+function persistEntryText(destination: string, payload: string): void {
+  writeFileSync(destination, payload, "utf8");
+}
+
+function assertEntryWithinLimits(candidate: string): void {
+  if (candidate.length === 0) {
+    throw new Error("entry text must not be empty");
   }
-  if (text.trim().length === 0) {
-    throw new Error("entry must not be only whitespace");
+  if (candidate.length > 139) {
+    throw new Error(`entry text exceeds 139 characters: got ${candidate.length}`);
   }
-  if (/[\r\n]/.test(text)) {
-    throw new Error("entry must be a single line");
+  if (candidate.trim() !== candidate) {
+    throw new Error("entry text must not have leading or trailing whitespace");
   }
 }
 
-validateEntry(COMMIT_MESSAGE);
-
-mkdirSync(OUTPUT_DIR, { recursive: true });
-writeFileSync(OUTPUT_PATH, COMMIT_MESSAGE, "utf8");
-
-const writtenBack = readFileSync(OUTPUT_PATH, "utf8");
-if (writtenBack !== COMMIT_MESSAGE) {
-  throw new Error(
-    `output verification failed: expected ${JSON.stringify(COMMIT_MESSAGE)}, got ${JSON.stringify(writtenBack)}`,
-  );
+function main(): void {
+  const outputDir = "/output";
+  const outputFile = "/output/entry.txt";
+  assertEntryWithinLimits(COMMIT_LINE);
+  ensureOutputFolderExists(outputDir);
+  persistEntryText(outputFile, COMMIT_LINE);
 }
-validateEntry(writtenBack);
+
+main();
